@@ -4,6 +4,8 @@ AI에게 맡긴 작업의 진행 상황과 대화에 남은 결정을 한 화면
 
 흐름에서 주제를 누르면 어떤 질문이 다음 작업을 막고 있는지 보입니다. 다른 일을 막지 않는 질문은 단독 결정 탭에 모입니다. 완료 탭에서는 최근 3일 또는 7일간 끝난 일과 다음 단계를 함께 볼 수 있습니다.
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-cyberflower-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/cyberflower)
+
 ## 바로 띄우기
 
 Linux와 macOS에서 Python 3.11 이상과 표준 라이브러리만 필요합니다. 저장소 루트에서 실행하세요.
