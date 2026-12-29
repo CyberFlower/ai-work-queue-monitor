@@ -6,6 +6,8 @@ AI에게 맡긴 작업의 진행 상황과 대화에 남은 결정을 한 화면
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-cyberflower-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/cyberflower)
 
+![AI Work Queue의 작업 목록과 단계별 흐름도](docs/ai-work-queue.png)
+
 ## 바로 띄우기
 
 Linux와 macOS에서 Python 3.11 이상과 표준 라이브러리만 필요합니다. 저장소 루트에서 실행하세요.
