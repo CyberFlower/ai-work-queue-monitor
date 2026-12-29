@@ -1,0 +1,29 @@
+{
+  "decisions": [
+    {
+      "id": "size",
+      "title": "판형 선택",
+      "topic": "tour",
+      "after": ["map"],
+      "before": ["print"],
+      "source": "대화 1",
+      "note": "접어 들고 다닐 지도와 벽에 붙일 지도 중 어느 쪽을 먼저 만들까요?"
+    },
+    {
+      "id": "flowers",
+      "title": "화단에 어떤 꽃을 심을까요?",
+      "topic": "garden",
+      "before": ["plant"],
+      "source": "대화 2"
+    },
+    {
+      "id": "name",
+      "title": "모임 이름을 바꿀까요?",
+      "none": "다른 작업과 상관없이 정할 수 있습니다.",
+      "source": "대화 2"
+    }
+  ],
+  "stories": [
+    {"title": "주말에 함께 물 주기", "note": "참여할 사람을 더 알아볼까요?", "source": "대화 2"}
+  ]
+}

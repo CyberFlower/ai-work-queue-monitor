@@ -1,0 +1,21 @@
+{
+  "topics": [
+    {
+      "id": "tour",
+      "title": "전시 안내",
+      "why": "처음 온 관람객도 전시장 입구를 찾을 수 있도록 안내 지도를 만듭니다.",
+      "nodes": [
+        {"id": "map", "title": "지도 그리기", "state": "doing"},
+        {"id": "print", "title": "인쇄", "after": ["map"]}
+      ]
+    },
+    {
+      "id": "garden",
+      "title": "공동 화단 만들기",
+      "nodes": [
+        {"id": "measure", "title": "화단 크기 재기", "kind": "data", "state": "doing"},
+        {"id": "plant", "title": "모종 심기", "after": ["measure"]}
+      ]
+    }
+  ]
+}

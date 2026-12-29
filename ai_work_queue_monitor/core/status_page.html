@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>AI Work Queue</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f4f5f7; --card: #ffffff; --line: #dfe2e7; --ink: #14171c; --ink-2: #565d69; --ink-3: #8a919d;
+  --done: #2f8f5b; --decision: #d4541f; --data: #0d7d8c; --turn: #66708a; --running: #2467d6; --todo: #a36a00;
+  --problem: #c22f3d; --done-soft: #e3f3ea; --decision-soft: #fdeee6; --data-soft: #e2f3f5; --turn-soft: #eceef3; --running-soft: #e5eefc;
+  --todo-soft: #fbf0d9; --problem-soft: #fbe6e8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #111317; --card: #1b1e24; --line: #333842; --ink: #eef0f3; --ink-2: #b2b8c3; --ink-3: #7f8794;
+    --done: #56b883; --decision: #f58a5a; --data: #4dbccb; --turn: #a3adc4; --running: #74a5f7; --todo: #e0ad4b;
+    --problem: #f07884; --done-soft: #18332a; --decision-soft: #3a2219; --data-soft: #15313a; --turn-soft: #262b36; --running-soft: #1b2b47;
+    --todo-soft: #352a14; --problem-soft: #3d1f24;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--page); color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; word-break: keep-all;
+  -webkit-text-size-adjust: 100%;
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding: 14px 16px 40px; }
+header { display: flex; align-items: center; justify-content: space-between; }
+h1 { font-size: 1.2rem; margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+#refresh, .period button { min-height: 36px; padding: 0 12px; font-size: .85rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+#refresh:disabled { opacity: .5; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--running); outline-offset: 2px; }
+.now { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0 12px; font-size: .82rem; color: var(--ink-2); }
+.now time { flex: none; color: var(--ink-3); }
+.error { margin: 8px 0; padding: 8px 12px; font-size: .88rem; background: var(--problem-soft); border-radius: 8px; }
+nav { display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; background: var(--line); border-radius: 10px; }
+nav a { padding: 8px 4px; text-align: center; font-size: .92rem; color: var(--ink-2); border-radius: 8px; }
+nav a[aria-current] { background: var(--card); color: var(--ink); font-weight: 700; }
+nav b { font-weight: 600; color: var(--ink-3); }
+.group { display: flex; align-items: center; gap: 7px; margin: 18px 0 7px; font-size: .88rem; }
+.group b { color: var(--ink-3); font-weight: 600; }
+.icon { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: var(--card);
+  background: var(--ink-3); font: 700 12px/1 system-ui, sans-serif; }
+.icon.done { background: var(--done); } .icon.decision { background: var(--decision); } .icon.data { background: var(--data); }
+.icon.turn { background: var(--turn); } .icon.running { background: var(--running); } .icon.todo { background: var(--todo); }
+.icon.problem { background: var(--problem); } .icon.next { background: var(--ink-2); }
+.icon.ask { color: var(--decision); background: var(--page); border: 2px solid var(--decision); } .icon.later { background: transparent; border: 2px solid var(--line); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(65%); align-items: center; gap: 8px 10px; padding: 11px 13px; margin-bottom: 6px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.row[aria-current] { border-color: var(--ink-2); }
+.row strong { font-size: .98rem; }
+.chips { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px; }
+.chip { padding: 2px 7px; font-size: .75rem; font-weight: 700; border-radius: 20px; white-space: nowrap; }
+.chip.decision, .state.decision { color: var(--decision); background: var(--decision-soft); }
+.chip.done { color: var(--done); background: var(--done-soft); }
+.chip.data, .state.data { color: var(--data); background: var(--data-soft); }
+.chip.turn, .state.turn { color: var(--turn); background: var(--turn-soft); }
+.chip.running, .state.running { color: var(--running); background: var(--running-soft); }
+.chip.todo, .state.todo { color: var(--todo); background: var(--todo-soft); }
+.chip.problem, .state.problem { color: var(--problem); background: var(--problem-soft); }
+.track { grid-column: 1 / -1; display: flex; gap: 3px; }
+.track i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+.track .done { background: var(--done); } .track .decision { background: var(--decision); } .track .data { background: var(--data); }
+.track .turn { background: var(--turn); } .track .running { background: var(--running); } .track .todo { background: var(--todo); }
+.track .problem { background: var(--problem); }
+.back { display: inline-block; padding: 12px 12px 6px 0; font-size: .92rem; color: var(--ink-2); }
+.topic h2 { margin: 0; font-size: 1.15rem; }
+.state { display: inline-block; margin: 8px 0 0; padding: 4px 10px; font-size: .82rem; font-weight: 700; border-radius: 20px; }
+.dag { position: relative; margin-top: 18px; }
+.dag svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.dag path { fill: none; stroke: var(--ink-3); stroke-width: 1.5; } .dag path.passed { stroke: var(--done); stroke-width: 2.5; }
+.level { display: flex; justify-content: center; gap: 10px; } .level + .level { margin-top: 30px; }
+.via { flex: 0 0 6px; }
+.node { position: relative; flex: 1 1 0; max-width: 230px; min-height: 58px; padding: 13px 8px 9px; text-align: center;
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; }
+.node .icon { position: absolute; top: -10px; left: 50%; margin-left: -10px; }
+.node strong { display: block; font-size: .88rem; line-height: 1.3; } .node small { display: block; margin-top: 3px; font-size: .74rem; color: var(--ink-2); }
+.node.decision { border-color: var(--decision); background: var(--decision-soft); }
+.node.data { border-color: var(--data); background: var(--data-soft); }
+.node.turn { border-color: var(--turn); background: var(--turn-soft); }
+.node.running { border-color: var(--running); background: var(--running-soft); }
+.node.todo { border-color: var(--todo); background: var(--todo-soft); }
+.node.problem { border-color: var(--problem); background: var(--problem-soft); }
+.node.done strong, .node.later strong { font-weight: 500; color: var(--ink-2); }
+.node.later { border-style: dashed; } .node.later .icon { background: var(--page); }
+.node[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.sheet { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; max-height: 60vh; overflow: auto; padding: 16px 48px 22px 18px;
+  background: var(--card); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; box-shadow: 0 -6px 24px rgb(0 0 0 / .18); }
+.close { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; font-size: 1.3rem; background: none; border: 0; }
+.info h3 { margin: 0; font-size: 1rem; } .info p, .entry p { margin: 7px 0 0; font-size: .9rem; color: var(--ink-2); }
+.info .origin, .entry .origin { font-size: .74rem; color: var(--ink-3); }
+.note { margin: 14px 0 10px; font-size: .88rem; color: var(--ink-2); }
+.entry { margin-bottom: 6px; padding: 0 13px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.entry[open] { padding-bottom: 12px; }
+.entry summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 46px; padding: 8px 0; cursor: pointer; list-style: none; }
+.entry summary::-webkit-details-marker { display: none; }
+.entry strong { font-size: .94rem; font-weight: 600; } .side { flex: none; font-size: .78rem; color: var(--problem); font-weight: 700; }
+.period { display: flex; justify-content: flex-end; gap: 6px; margin-top: 12px; }
+.period button[aria-pressed="true"] { border-color: var(--ink-2); font-weight: 700; }
+main:not(.week) .older, main:not(.week) .long, .week .short { display: none; }
+.because { margin: 6px 0 0; font-size: .88rem; color: var(--ink-2); }
+.node.wide { flex-basis: 100%; max-width: 420px; min-height: 0; } .node.wide.done strong { color: var(--ink); font-weight: 600; }
+@media (min-width: 900px) {
+  .panes:has(.topics) { display: grid; grid-template-columns: 400px 1fr; gap: 28px; align-items: start; }
+  .topics { min-width: 0; position: sticky; top: 16px; margin-top: 18px; padding: 22px 24px; min-height: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  .topics .node.done, .topics .node.later { background: var(--card); } .node.later .icon { background: var(--card); }
+  .back { display: none; }
+  .sheet { position: relative; margin-top: 24px; padding: 14px 48px 14px 16px; background: var(--page); border: 0; border-radius: 10px; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>AI Work Queue</h1><button type="button" id="refresh">새로고침</button></header>
+<main id="content">
+<!--content-->
+</main>
+</div>
+<script>
+const content = document.getElementById("content");
+const refreshButton = document.getElementById("refresh");
+const wide = matchMedia("(min-width: 900px)");
+const REFRESH_MS = 5 * 60 * 1000;
+let readAt = Date.now();
+let opened = "";  // the step whose background is shown
+
+function draw(topic) {
+  const svg = topic.querySelector("svg");
+  const base = svg.getBoundingClientRect();
+  svg.replaceChildren();
+  const line = (d, passed) => {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    if (passed) path.classList.add("passed");
+    svg.append(path);
+  };
+  const shown = [...topic.querySelectorAll("[data-node]")].filter(node => node.offsetParent);
+  for (const node of shown) {
+    const to = node.getBoundingClientRect(), slot = node.classList.contains("via");
+    if (slot) line(`M${to.left + to.width / 2 - base.left} ${to.top - base.top} V${to.bottom - base.top}`, node.classList.contains("done"));
+    for (const key of node.dataset.after.split(" ").filter(Boolean)) {
+      const parent = shown.find(item => item.dataset.node === key);
+      if (!parent) continue;  // it finished before the chosen period
+      const from = parent.getBoundingClientRect();
+      const x1 = from.left + from.width / 2 - base.left, y1 = from.bottom - base.top;
+      const x2 = to.left + to.width / 2 - base.left, y2 = to.top - base.top - (slot ? 0 : 10);
+      const middle = y2 - 10;
+      line(`M${x1} ${y1} L${x1} ${middle - 6} C${x1} ${middle + 4} ${x2} ${middle - 6} ${x2} ${y2}`, parent.classList.contains("done"));
+    }
+  }
+}
+
+function openInfo(topic, key) {
+  opened = key;
+  for (const node of topic.querySelectorAll(".node")) node.setAttribute("aria-pressed", String(node.dataset.node === key));
+  for (const info of topic.querySelectorAll(".info")) info.hidden = info.dataset.info !== key;
+  topic.querySelector(".sheet").hidden = !key;
+}
+
+function show() {
+  const name = location.hash.slice(1) || "flow";
+  const panes = [...content.querySelectorAll(".panes")];
+  let topic = [...content.querySelectorAll(".topic")].find(item => item.dataset.view === name);
+  const pane = topic ? topic.closest(".panes") : panes.find(item => item.dataset.pane === name) ?? panes[0];
+  if (!topic && wide.matches) {
+    const row = [...pane.querySelectorAll(".row")].find(item => content.classList.contains("week") || !item.matches(".older, .older *"));
+    topic = row && [...pane.querySelectorAll(".topic")].find(item => `#${item.dataset.view}` === row.hash);
+  }
+  for (const item of panes) item.hidden = item !== pane;
+  for (const item of pane.querySelectorAll(".pane")) item.hidden = Boolean(topic) && !wide.matches;
+  for (const item of pane.querySelectorAll(".topic")) item.hidden = item !== topic;
+  for (const item of pane.querySelectorAll(".topics")) item.hidden = !topic;
+  for (const link of content.querySelectorAll("nav a")) link.toggleAttribute("aria-current", link.hash === `#${pane.dataset.pane}`);
+  for (const row of pane.querySelectorAll(".row")) row.toggleAttribute("aria-current", Boolean(topic) && row.hash === `#${topic.dataset.view}`);
+  if (topic) {
+    openInfo(topic, topic.querySelector(`[data-node="${opened}"]`) ? opened : "");
+    draw(topic);
+  }
+}
+
+function showPeriod(week) {
+  content.classList.toggle("week", week);
+  for (const button of content.querySelectorAll("[data-week]"))
+    button.setAttribute("aria-pressed", String((button.dataset.week === "1") === week));
+  show();
+}
+
+async function refresh() {
+  if (refreshButton.disabled) return;
+  refreshButton.disabled = true;
+  readAt = Date.now();
+  try {
+    const response = await fetch(location.pathname, {cache: "no-store"});
+    if (!response.ok) throw new Error(response.status);
+    const page = new DOMParser().parseFromString(await response.text(), "text/html");
+    const open = new Set([...content.querySelectorAll("details[open]")].map(item => item.dataset.key));
+    content.replaceChildren(...page.getElementById("content").childNodes);
+    for (const item of content.querySelectorAll("details")) item.open = open.has(item.dataset.key);
+    showPeriod(content.classList.contains("week"));
+  } catch (error) {
+    const offline = content.querySelector(".offline");
+    if (offline) offline.hidden = false;
+  }
+  refreshButton.disabled = false;
+}
+
+const refreshIfOld = () => { if (!document.hidden && Date.now() - readAt >= REFRESH_MS) refresh(); };
+refreshButton.addEventListener("click", refresh);
+content.addEventListener("click", event => {
+  const period = event.target.closest("[data-week]"), node = event.target.closest(".node");
+  if (period) showPeriod(period.dataset.week === "1");
+  if (node && node.dataset.node && !node.hash) openInfo(node.closest(".topic"), node.dataset.node === opened ? "" : node.dataset.node);
+  if (event.target.closest(".close")) openInfo(event.target.closest(".topic"), "");
+});
+addEventListener("hashchange", () => { opened = ""; show(); if (!wide.matches) scrollTo(0, 0); });
+addEventListener("resize", show);
+document.addEventListener("visibilitychange", refreshIfOld);
+setInterval(refreshIfOld, 15000);
+show();
+</script>
+</body>
+</html>
